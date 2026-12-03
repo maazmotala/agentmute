@@ -1,0 +1,29 @@
+# DEMO with a stand-in tool (fake_tool.sh), not a real AI tool. FAKE_TOOL_TELEMETRY=off plays the part of the opt-out.
+$ agentmute plan
+[WILL CHANGE] Claude Code: edit ~/.claude/settings.json
+              note: DISABLE_TELEMETRY also disables feature-flag evaluation (Remote Control may be unavailable).
+[WILL CHANGE] OpenAI Codex CLI: edit ~/.codex/config.toml
+
+$ agentmute verify --label before -- ./fake_tool.sh
+fake tool done
+    1x  example.com                        other
+    1x  us.i.posthog.com                   KNOWN TELEMETRY: PostHog analytics (Aider, others)
+1 known telemetry host(s) contacted or attempted.
+
+$ agentmute apply -y
+done     Claude Code: wrote ~/.claude/settings.json
+done     OpenAI Codex CLI: wrote ~/.codex/config.toml
+Backups saved in ~/.config/agentmute/backups/20261203-112847. Undo any time with: agentmute undo
+
+$ agentmute verify --label after -- ./fake_tool.sh
+fake tool done
+    1x  example.com                        other
+No known telemetry hosts seen in this run. 'Other' hosts are not classified; read them yourself.
+
+$ agentmute diff before after
+Before 'before' vs after 'after':
+  STOPPED  us.i.posthog.com   <- known telemetry: PostHog analytics (Aider, others)
+  SAME     example.com
+
+Result: no known telemetry host contacted after.
+Caveat: one run each; a quiet run is evidence, not a guarantee. Telemetry can be batched and sent later.

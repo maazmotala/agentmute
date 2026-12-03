@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentmute"
+version = "0.1.0"
+description = "Turn off telemetry in AI coding tools (Claude Code, Codex, Gemini CLI, Cline, Zed...) with dry-run, undo and network proof."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+keywords = ["telemetry", "privacy", "ai", "claude-code", "codex", "opt-out"]
+classifiers = ["Development Status :: 3 - Alpha", "Environment :: Console", "License :: OSI Approved :: MIT License", "Topic :: Security"]
+
+[project.scripts]
+agentmute = "agentmute.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,132 @@
+{
+  "schema_version": "0.1-draft",
+  "checked_on": "2026-12-03",
+  "credits": "Format idea and some tool coverage inspired by beatcracker/toptout (MIT, Copyright (c) 2019 beatcracker, https://github.com/beatcracker/toptout). Entries here are re-checked against vendor docs; keep the MIT notice if any toptout data is copied verbatim.",
+  "status_legend": {
+    "verified_primary": "Read on the vendor's own docs on 2026-12-03",
+    "verified_secondary": "Stated by getshadow.dev audit (2026-11-12) which quotes vendor docs/source; vendor page not re-read by us yet",
+    "needs_check": "Detail not yet confirmed, do not apply automatically"
+  },
+  "tools": [
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "default_on": "Metrics on with Claude API; error reports on only for Pro/Max/Ultra sign-ins v2.1.198+; /feedback available; surveys on",
+      "settings": [
+        {"what": "usage metrics", "type": "env", "key": "DISABLE_TELEMETRY", "value": "1", "side_effect": "Also disables feature-flag evaluation (may make Remote Control unavailable)", "status": "verified_primary"},
+        {"what": "error reports", "type": "env", "key": "DISABLE_ERROR_REPORTING", "value": "1", "status": "verified_primary"},
+        {"what": "/feedback, /bug, /share uploads (sends conversation incl. code)", "type": "env", "key": "DISABLE_FEEDBACK_COMMAND", "value": "1", "status": "verified_primary"},
+        {"what": "session quality surveys", "type": "env", "key": "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY", "value": "1", "status": "verified_primary"},
+        {"what": "all nonessential traffic (broad)", "type": "env", "key": "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "value": "1", "side_effect": "Also turns off auto-updates and release notes. Does NOT affect WebFetch domain check", "status": "verified_primary"},
+        {"what": "WebFetch domain safety check (calls api.anthropic.com)", "type": "settings_json", "key": "skipWebFetchPreflight", "value": true, "side_effect": "WebFetch then fetches any URL without blocklist check", "status": "verified_primary"}
+      ],
+      "not_controlled_by_these": "Prompts sent to the model provider; consumer-account training choice is a separate account setting",
+      "docs": ["https://code.claude.com/docs/en/data-usage", "https://code.claude.com/docs/en/env-vars"],
+      "verify": {"expected_hosts_before": "needs_check (capture on real run)", "method": "stage 3"}
+    },
+    {
+      "id": "codex-cli",
+      "name": "OpenAI Codex CLI",
+      "default_on": "Analytics on for codex and codex exec",
+      "settings": [
+        {"what": "analytics and statsig metrics exporter", "type": "toml", "file": "config.toml (Codex config)", "key": "[analytics] enabled", "value": false, "status": "verified_primary"},
+        {"what": "custom OTLP metrics exporter", "type": "toml", "key": "otel.metrics_exporter", "value": "none", "status": "verified_primary"}
+      ],
+      "known_hosts": ["ab.chatgpt.com (statsig metrics, per source via getshadow.dev)", "chatgpt.com (analytics events)"],
+      "notes": "/feedback uploads to Sentry (secondary source)",
+      "docs": ["https://developers.openai.com/codex/config-advanced"],
+      "verify": {"method": "stage 3"}
+    },
+    {
+      "id": "gemini-cli",
+      "name": "Gemini CLI",
+      "default_on": "Usage statistics on (Clearcut). OpenTelemetry off by default",
+      "settings": [
+        {"what": "usage statistics", "type": "settings_json", "file": ".gemini/settings.json", "key": "privacy.usageStatisticsEnabled", "value": false, "status": "verified_secondary", "note": "key name seen on vendor config page; default value 'true' from audit quoting configuration.md"},
+        {"what": "OpenTelemetry export (keep off)", "type": "env", "key": "GEMINI_TELEMETRY_ENABLED", "value": "false", "status": "verified_primary", "note": "default already false; logPrompts defaults true once enabled"}
+      ],
+      "known_hosts": ["play.googleapis.com (Clearcut, per audit)"],
+      "docs": ["https://geminicli.com/docs/cli/telemetry", "https://geminicli.com/docs/reference/configuration"],
+      "verify": {"method": "stage 3"}
+    },
+    {
+      "id": "copilot-cli",
+      "name": "GitHub Copilot CLI",
+      "default_on": "Client telemetry on",
+      "settings": [
+        {"what": "first-party client telemetry, per run only", "type": "cli_flag", "key": "--disable-client-telemetry", "value": true, "side_effect": "Not saved in config, so tool would need a shell alias/wrapper. Does not stop GitHub server-side collection", "status": "verified_primary"},
+        {"what": "offline mode disables all telemetry", "type": "env", "key": "COPILOT_OFFLINE", "value": "true", "status": "verified_secondary", "side_effect": "Offline mode likely changes behaviour, needs_check before auto-applying"}
+      ],
+      "docs": ["https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/configure-copilot-cli"]
+    },
+    {
+      "id": "vscode-copilot",
+      "name": "VS Code / GitHub Copilot extension",
+      "settings": [
+        {"what": "VS Code telemetry level", "type": "settings_json", "key": "telemetry.telemetryLevel", "value": "off", "side_effect": "Does not govern all extensions", "status": "verified_secondary"}
+      ],
+      "docs": ["https://code.visualstudio.com/docs/configure/telemetry"]
+    },
+    {
+      "id": "cline",
+      "name": "Cline",
+      "default_on": "On in VS Code, JetBrains, Desktop and CLI",
+      "settings": [
+        {"what": "telemetry (CLI)", "type": "json", "file": "~/.cline/data/settings/global-settings.json", "key": "telemetryOptOut", "value": true, "status": "verified_primary"},
+        {"what": "telemetry (VS Code/JetBrains/Desktop)", "type": "ui_only", "key": "Settings > General > Allow error and usage reporting", "status": "verified_primary", "note": "tool can only tell user to click; shared setting per machine"}
+      ],
+      "known_hosts": ["data.cline.bot (PostHog, per audit)"],
+      "notes": "Requests to Cline/ClinePass providers can include prompts in telemetry",
+      "docs": ["https://docs.cline.bot/more-info/telemetry"]
+    },
+    {
+      "id": "zed",
+      "name": "Zed",
+      "default_on": "Diagnostics and metrics on",
+      "settings": [
+        {"what": "crash/diagnostic reports and usage metrics", "type": "settings_json", "key": "telemetry.diagnostics / telemetry.metrics", "value": {"diagnostics": false, "metrics": false}, "status": "verified_primary"}
+      ],
+      "docs": ["https://zed.dev/docs/telemetry"]
+    },
+    {
+      "id": "aider",
+      "name": "Aider",
+      "default_on": "Opt-in only (random subset asked)",
+      "settings": [
+        {"what": "permanently opt out", "type": "cli_command", "key": "aider --analytics-disable", "status": "verified_primary"}
+      ],
+      "docs": ["https://aider.chat/docs/more/analytics.html"]
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "default_on": "No telemetry switch documented",
+      "settings": [
+        {"what": "Privacy Mode (training/retention, not telemetry)", "type": "ui_only", "key": "Settings > Privacy Mode", "status": "verified_secondary"}
+      ],
+      "notes": "Report honestly: cannot fully disable telemetry",
+      "docs": ["https://cursor.com/data-use"]
+    },
+    {
+      "id": "continue",
+      "name": "Continue",
+      "settings": [],
+      "notes": "Telemetry removed in final 2.0.0 per audit (commit 32639c5); older versions send. Tool should only warn on old versions.",
+      "status": "verified_secondary"
+    },
+    {
+      "id": "do-not-track-standard",
+      "name": "DO_NOT_TRACK convention (cross-tool)",
+      "settings": [
+        {"what": "generic opt-out honoured by some tools (Claude Code surveys honour it)", "type": "env", "key": "DO_NOT_TRACK", "value": "1", "status": "verified_primary", "note": "adoption uneven; never rely on alone"}
+      ],
+      "docs": ["https://donottrack.sh/"]
+    }
+  ],
+  "stage_1_gaps": [
+    "Config file locations for Claude Code settings.json env block, Codex config.toml path, Zed and VS Code settings paths per OS: confirm on vendor docs.",
+    "Real network hosts before/after: only captured in stage 3.",
+    "Dev tools beyond AI (npm, pip, Docker, .NET, Homebrew...): not started, to be imported from toptout data with licence credit and re-verified.",
+    "Versions: vendor behaviour changes by version; registry needs a 'valid for versions' field."
+  ]
+}
